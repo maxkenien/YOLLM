@@ -24,6 +24,7 @@ struct DualIDWithData {
     data: u32
 }
 
+#[derive(Debug)]
 struct QueueItem {
     id: u32,
     data: f32,
@@ -106,5 +107,8 @@ impl NN {
 
 fn main() {
     let mut test = NN::new();
-    println!("{:?}", test.tick([random(); config::INOUT_SIZE[0] as usize]));
+    for _ in 1..=100 {
+        test.tick([random(); config::INOUT_SIZE[0] as usize]);
+        //println!("{:?}", test.tick([random(); config::INOUT_SIZE[0] as usize]));
+    }
 }

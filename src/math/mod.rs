@@ -51,8 +51,7 @@ fn find_connections(owners: &Vec<DualIDWithData>, id: u32) -> Result<Vec<[u32; 2
 impl NN {
     pub fn tick(self: &mut Self, input: [f32; config::INOUT_SIZE[0] as usize]) -> [f32; config::INOUT_SIZE[1] as usize] {
         let first_output_id = config::INOUT_SIZE[0] + config::HIDDEN_SIZE + 1;
-        let mut cache: Vec<QueueItem> = Vec::new(); 
-        let mut queue: Vec<QueueItem> = Vec::new();
+        let mut cache: Vec<QueueItem> = Vec::new();
 
         for (index, neuron) in self.input.iter_mut().enumerate() {
             let tmp = neuron.fire(input[index]);
@@ -64,28 +63,45 @@ impl NN {
                 let mut tmp = weight.send(tmp);
                 tmp = neuron.fire(tmp);
 
-                queue.push(QueueItem{id: pair[0], data: tmp});
+                cache.push(QueueItem{id: pair[0], data: tmp});
             }
         }
 
+        let mut output_cache: Vec<QueueItem> = Vec::new(); 
         for item in std::mem::take(&mut self.queue) {
             if item.id >= first_output_id {
-                cache.push(item);
+                output_cache.push(item);
             }
         }
 
         let queue: [f32; config::INOUT_SIZE[1] as usize] = {
             let mut tmp = [0.0; config::INOUT_SIZE[1] as usize];
-            for item in cache {
+            for item in output_cache {
                 tmp[item.id as usize] = item.data;
             }
             tmp
         };
 
+        
         for item in self.queue.iter_mut() {
             let tmp = find_connections(&self.owners, item.id).expect("Failed to find connection for Index");
 
+            for pair in tmp.iter() {
+                let neuron = &mut self.hidden[pair[0] as usize];
+                let weight = &mut self.weights[pair[1] as usize];
+
+                let mut tmp = weight.send(item.data);
+                tmp = neuron.fire(tmp);
+
+                cache.push(QueueItem{id: pair[0], data: tmp});
+            }
         }
+
+        println!("{:?}", self.queue);
+        
+        self.queue.append(&mut cache);
+
+        println!("{:?}", self.queue);
 
         queue
     }
