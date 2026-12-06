@@ -1,5 +1,7 @@
 use rand::{random, random_range};
 
+use crate::config::{HIDDEN_SIZE, INOUT_SIZE};
+
 mod math;
 mod config;
 
@@ -7,7 +9,7 @@ struct Neuron {
     id: u32,
     bias: f32,
     threshold: f32,
-    energy: f32, // helps with reward and stoping overfiring 
+    energy: f32,
 }
 
 struct Weight {
@@ -44,38 +46,17 @@ impl NN {
         let mut weight_count = 1u32;
         let mut neuron_count = 1u32;
 
+        let total_neurons = INOUT_SIZE[0] + INOUT_SIZE[1] + HIDDEN_SIZE;
+
         let mut weights: Vec<Weight> = Vec::new();
-        for x in 1..=config::INOUT_SIZE[0] {
+        for x in 1..=total_neurons {
             for _ in 1..=5 {
                 weights.push(Weight::new(&weight_count));
                 owners.push(DualIDWithData {
-                    n1: x.clone(),
-                    n2: x.clone() + 1,
-                    data: weight_count.clone(),
-                });
-                weight_count += 1;
-            }
-        }
-
-        for x in 1..=config::HIDDEN_SIZE {
-            for y in 1..=5 {
-                weights.push(Weight::new(&weight_count));
-                owners.push(DualIDWithData {
-                    n1: weight_count,
-                    n2: x,
-                    data: x + y,
-                });
-                weight_count += 1;
-            }
-        }
-
-        for x in 1..=config::INOUT_SIZE[1] {
-            for y in 1..=5 {
-                weights.push(Weight::new(&weight_count));
-                owners.push(DualIDWithData {
-                    n1: weight_count,
-                    n2: x,
-                    data: x + y,
+                    n1: x,
+                    n2: {let generation = random_range((x as i32 -20)..=(x as i32+20));
+                         if generation < 0 {0u32} else if generation > total_neurons as i32 {total_neurons} else {generation as u32}},
+                    data: weight_count,
                 });
                 weight_count += 1;
             }
@@ -84,7 +65,7 @@ impl NN {
         let mut input_neurons: Vec<Neuron> = Vec::new();
         for _ in 1..=config::INOUT_SIZE[0] {
             input_neurons.push({
-                Neuron { id: neuron_count.clone(), bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
+                Neuron { id: neuron_count, bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
             });
             neuron_count += 1;
         }
@@ -92,7 +73,7 @@ impl NN {
         let mut hidden_neurons: Vec<Neuron> = Vec::new();
         for _ in 1..=config::HIDDEN_SIZE {
             hidden_neurons.push({
-                Neuron { id: neuron_count.clone(), bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
+                Neuron { id: neuron_count, bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
             });
             neuron_count += 1;
         }
@@ -100,7 +81,7 @@ impl NN {
         let mut output_neurons: Vec<Neuron> = Vec::new();
         for _ in 1..=config::INOUT_SIZE[1] {
             output_neurons.push({
-                Neuron { id: neuron_count.clone(), bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
+                Neuron { id: neuron_count, bias: random(), threshold: random_range(-0.9..=0.9), energy: 0.0 }
             });
             neuron_count += 1;
         }
