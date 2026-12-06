@@ -38,7 +38,7 @@ struct NN {
     lovers: Vec<DualIDWithData>,
     owners: Vec<DualIDWithData>,
     reward_grad: f32,
-    enthaein: f32,
+    ethaein: f32,
     queue: Vec<QueueItem>,
 }
 
@@ -99,7 +99,7 @@ impl NN {
             lovers: Vec::new(),
             owners: owners,
             reward_grad: 0.0,
-            enthaein: 0.0,
+            ethaein: 0.0,
             queue: Vec::new(),
         }
     }
@@ -109,8 +109,5 @@ fn main() {
     println!("YOLLM  Copyright (C) 2026  Max Kenien\nThis program comes with ABSOLUTELY NO WARRANTY;.\nThis is free software, and you are welcome to redistribute\nit under certain conditions; See GPL3.0.");
 
     let mut test = NN::new();
-    for _ in 1..=100 {
-        test.tick([random(); config::INOUT_SIZE[0] as usize]);
-        //println!("{:?}", test.tick([random(); config::INOUT_SIZE[0] as usize]));
-    }
+    test.tick([0.0; 16]);
 }
