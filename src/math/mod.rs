@@ -1,7 +1,7 @@
 use crate::DualIDWithData;
 use crate::Neuron;
 use crate::NN;
-use crate::UF;
+use crate::QueueItem;
 use crate::Weight;
 use crate::config;
 
@@ -28,61 +28,66 @@ impl Neuron {
     }
 }
 
-fn find_connection(owners: &Vec<DualIDWithData>, id: u32) -> Result<[u32; 2], String> {
-    let mut found_id = [0; 2];
+fn find_connections(owners: &Vec<DualIDWithData>, id: u32) -> Result<Vec<[u32; 2]>, String> {
+    let mut found_ids = Vec::new();
 
     for connection in owners {
         if connection.n1 == id {
-            found_id = [connection.n2, connection.data];
+            found_ids.push([connection.n2, connection.data]);
         }
         if connection.n2 == id {
-            found_id = [connection.n1, connection.data];
+            found_ids.push([connection.n1, connection.data]);
         }
     }
 
     //if found_id == [0; 2] {
     //    Err(String::from("connection not found!"))
     //} else {
-        Ok(found_id)
+        Ok(found_ids)
     //}
     // was trigging errors unsure why fix later after network is in a testable phase or if more problems occour
 }
 
+// self.output[0].id.clone();
+
 impl NN {
-    pub fn tick(self: &mut Self, input: [f32; config::INOUT_SIZE[0] as usize]) -> Vec<f32> {
-        let first_output_id = self.output[0].id.clone();
-        let mut cache: Vec<f32> = Vec::new(); 
-        let mut queue: Vec<UF> = Vec::new();
+    pub fn tick(self: &mut Self, input: [f32; config::INOUT_SIZE[0] as usize]) -> [f32; config::INOUT_SIZE[1] as usize] {
+        let first_output_id = config::INOUT_SIZE[0] + config::HIDDEN_SIZE + 1;
+        let mut cache: Vec<QueueItem> = Vec::new(); 
+        let mut queue: Vec<QueueItem> = Vec::new();
 
         for (index, neuron) in self.input.iter_mut().enumerate() {
-            let mut tmp: f32;
-            tmp = neuron.fire(input[index]);
+            let tmp = neuron.fire(input[index]);
 
-            let (mut neuron_peer, mut weight) = {
-                let tmp = find_connection(&self.owners, index as u32).expect("Failed to find connection for Index");
-                (self.hidden[tmp[0] as usize], self.weights[tmp[1] as usize])
-            };
+            for pair in find_connections(&self.owners, index as u32).expect("Failed to find connection for Index").iter() {
+                let neuron = &mut self.hidden[pair[0] as usize];
+                let weight = &mut self.weights[pair[1] as usize];
 
-            tmp = {
                 let mut tmp = weight.send(tmp);
-                tmp = neuron_peer.fire(tmp);
-                tmp
-            };
+                tmp = neuron.fire(tmp);
 
-            queue.push(UF::U32(neuron_peer.id));
-            queue.push(UF::F32(tmp));
-        }
-
-        for item in self.queue.clone() {
-            if let UF::U32(value) = item[0] {
-                if value >= first_output_id {
-                    if let UF::F32(value) = item[1] {
-                        cache.push(value);
-                    }
-                } else {}
+                queue.push(QueueItem{id: pair[0], data: tmp});
             }
         }
 
-        cache
+        for item in std::mem::take(&mut self.queue) {
+            if item.id >= first_output_id {
+                cache.push(item);
+            }
+        }
+
+        let queue: [f32; config::INOUT_SIZE[1] as usize] = {
+            let mut tmp = [0.0; config::INOUT_SIZE[1] as usize];
+            for item in cache {
+                tmp[item.id as usize] = item.data;
+            }
+            tmp
+        };
+
+        //for item in self.queue {
+        //    find_connection(owners, id)
+        //}
+
+        queue
     }
 }
