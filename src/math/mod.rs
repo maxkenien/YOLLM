@@ -97,11 +97,7 @@ impl NN {
             }
         }
 
-        println!("{:?}", self.queue);
-        
         self.queue.append(&mut cache);
-
-        println!("{:?}", self.queue);
 
         queue
     }
