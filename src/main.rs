@@ -106,6 +106,8 @@ impl NN {
 }
 
 fn main() {
+    println!("YOLLM  Copyright (C) 2026  Max Kenien\nThis program comes with ABSOLUTELY NO WARRANTY;.\nThis is free software, and you are welcome to redistribute\nit under certain conditions; See GPL3.0.");
+
     let mut test = NN::new();
     for _ in 1..=100 {
         test.tick([random(); config::INOUT_SIZE[0] as usize]);

@@ -5,3 +5,7 @@ pub const HIDDEN_SIZE: u32 = 128;
 pub const INOUT_SIZE: [u32; 2] = [16, 16];
 pub const PEER_DISTANCE_MOD: f32 = 0.9;
 pub const LEARNING_RATE: f32 = 1.0;
+pub const WEIGHT_DECAY: f32 = 0.01;
+pub const NEURON_DECAY: f32 = 0.01;
+pub const LOVE_DECAY: f32 = 0.01;
+pub const ENERGY_DECAY: f32 = 0.3;

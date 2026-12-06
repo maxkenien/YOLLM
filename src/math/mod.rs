@@ -26,6 +26,11 @@ impl Neuron {
             return result * 0.001f32;
         }
     }
+    fn decay(self: &mut Self) {
+        self.bias = {self.bias - config::NEURON_DECAY}.clamp(0.0, f32::MAX);
+        self.threshold = {self.threshold -config::NEURON_DECAY}.clamp(0.0, f32::MAX);
+        self.energy = {self.energy - config::ENERGY_DECAY}.clamp(0.0, f32::MAX);
+    }
 }
 
 fn find_connections(owners: &Vec<DualIDWithData>, id: u32) -> Result<Vec<[u32; 2]>, String> {
@@ -74,7 +79,7 @@ impl NN {
             }
         }
 
-        let queue: [f32; config::INOUT_SIZE[1] as usize] = {
+        let output: [f32; config::INOUT_SIZE[1] as usize] = {
             let mut tmp = [0.0; config::INOUT_SIZE[1] as usize];
             for item in output_cache {
                 tmp[item.id as usize] = item.data;
@@ -98,7 +103,19 @@ impl NN {
         }
 
         self.queue.append(&mut cache);
+        
+        self.sub_systems();
 
-        queue
+        output
+    }
+
+    fn sub_systems(self: &mut Self) {
+        for (index, neuron) in self.hidden.iter_mut().enumerate() {
+            if self.queue.iter().any(|QueueItem| QueueItem.id == index as u32) {
+                
+            } else {
+                neuron.decay();
+            }
+        }
     }
 }
