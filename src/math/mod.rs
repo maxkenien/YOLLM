@@ -14,7 +14,6 @@ impl Neuron {
 
 impl NN {
     pub fn forward(self: &Self) -> Vec<f32> {
-
         vec![0.0]
     }
 }

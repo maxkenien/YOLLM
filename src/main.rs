@@ -3,11 +3,6 @@ use rand::{random, random_range};
 mod math;
 mod config;
 
-enum UandF {
-    U(u32),
-    F(f32)
-}
-
 struct Neuron {
     id: u32,
     bias: f32,
@@ -21,55 +16,70 @@ struct Weight {
     threshold: f32,
 }
 
+struct DualIDWithData {
+    n1: u32,
+    n2: u32,
+    data: u32
+}
+
 struct NN {
     input: Vec<Neuron>,
     hidden: Vec<Neuron>,
     output: Vec<Neuron>,
-    lovers: Vec<[UandF; 3]>, // store the id of 2 neurons and everytime they fire together increase the third applying the mod 
-    owners: Vec<u32> // this stores the connections between neurons the id of 2 neurons and one weight
+    weights: Vec<Weight>,
+    lovers: Vec<DualIDWithData>,
+    owners: Vec<DualIDWithData> 
 }
 
 impl Weight {
     fn new(id: &u32) -> Self {
-        Weight { id: id.clone(), weight: random(), threshold: random()}
+        Weight { id: id.clone(), weight: random_range(-1.0..=1.0), threshold: random_range(-0.9..=0.9)}
     }
 }
 
 impl NN {
     fn new() -> Self {
-        let mut owners: Vec<u32> = Vec::new();
-            
-        let mut weight_count = 1u32;
-        let mut neuron_count= 1u32;
+        let mut owners: Vec<DualIDWithData> = Vec::new();
 
-        let mut input_weights: Vec<Weight> = Vec::new();
-        for x in 1..=config::INOUT_SIZE[0] {
-            for y in 1..=5 {
-                input_weights.push(Weight::new(&weight_count));
-                owners.push(weight_count.clone());
-                owners.push(x.clone());
-                owners.push((&x + &y));
-                weight_count += 1;
-        }}
+        let mut weight_count = 1u32;
+        let mut neuron_count = 1u32;
 
         let mut weights: Vec<Weight> = Vec::new();
+        for x in 1..=config::INOUT_SIZE[0] {
+            for _ in 1..=5 {
+                weights.push(Weight::new(&weight_count));
+                owners.push(DualIDWithData {
+                    n1: x.clone(),
+                    n2: x.clone() + 1,
+                    data: weight_count.clone(),
+                });
+                weight_count += 1;
+            }
+        }
+
         for x in 1..=config::HIDDEN_SIZE {
             for y in 1..=5 {
                 weights.push(Weight::new(&weight_count));
-                owners.push(weight_count.clone());
-                owners.push(x.clone());
-                owners.push((&x + &y));
-        }}
+                owners.push(DualIDWithData {
+                    n1: weight_count,
+                    n2: x,
+                    data: x + y,
+                });
+                weight_count += 1;
+            }
+        }
 
-        let mut output_weights: Vec<Weight> = Vec::new();
         for x in 1..=config::INOUT_SIZE[1] {
             for y in 1..=5 {
-                output_weights.push(Weight::new(&weight_count));
-                owners.push(weight_count.clone());
-                owners.push(x.clone());
-                owners.push((&x + &y));
+                weights.push(Weight::new(&weight_count));
+                owners.push(DualIDWithData {
+                    n1: weight_count,
+                    n2: x,
+                    data: x + y,
+                });
                 weight_count += 1;
-        }}
+            }
+        }
 
         let mut input_neurons: Vec<Neuron> = Vec::new();
         for _ in 1..=config::INOUT_SIZE[0] {
@@ -99,6 +109,7 @@ impl NN {
             input: input_neurons,
             hidden: hidden_neurons,
             output: output_neurons,
+            weights: weights,
             lovers: Vec::new(),
             owners: owners
         }
@@ -107,4 +118,5 @@ impl NN {
 
 fn main() {
     let test = NN::new();
+    println!("{}", std::mem::size_of_val(&test));
 }
