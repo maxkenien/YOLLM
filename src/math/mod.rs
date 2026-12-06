@@ -48,8 +48,6 @@ fn find_connections(owners: &Vec<DualIDWithData>, id: u32) -> Result<Vec<[u32; 2
     // was trigging errors unsure why fix later after network is in a testable phase or if more problems occour
 }
 
-// self.output[0].id.clone();
-
 impl NN {
     pub fn tick(self: &mut Self, input: [f32; config::INOUT_SIZE[0] as usize]) -> [f32; config::INOUT_SIZE[1] as usize] {
         let first_output_id = config::INOUT_SIZE[0] + config::HIDDEN_SIZE + 1;
@@ -84,9 +82,10 @@ impl NN {
             tmp
         };
 
-        //for item in self.queue {
-        //    find_connection(owners, id)
-        //}
+        for item in self.queue.iter_mut() {
+            let tmp = find_connections(&self.owners, item.id).expect("Failed to find connection for Index");
+
+        }
 
         queue
     }

@@ -1,5 +1,3 @@
-use std::cmp::Ordering::Greater;
-
 use rand::{random, random_range};
 
 use crate::config::{HIDDEN_SIZE, INOUT_SIZE};
